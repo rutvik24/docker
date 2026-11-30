@@ -1,0 +1,4 @@
+billing_account = "XXXXXX-XXXXXX-XXXXXX"
+domain     = "ad.taqlyn.com"
+acme_email = "you@example.com"
+# region and zone default to us-central1 / us-central1-a (Always Free)

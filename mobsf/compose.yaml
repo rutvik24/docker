@@ -1,0 +1,15 @@
+services:
+  mobsf:
+    image: opensecurity/mobile-security-framework-mobsf:latest
+    container_name: mobsf
+    restart: unless-stopped
+    environment:
+      - MOBSF_API_KEY=${MOBSF_API_KEY:?set MOBSF_API_KEY in .env}
+      - MOBSF_PDF_RENDER_TIMEOUT=1800
+    volumes:
+      - mobsf-data:/home/mobsf/.MobSF
+    ports:
+      - 127.0.0.1:8000:8000
+
+volumes:
+  mobsf-data:

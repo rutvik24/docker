@@ -57,6 +57,7 @@ flowchart LR
 | `pi-hole/` | DNS ad-blocking |
 | `watchtower/` | Automatic container image updates |
 | `dockscope/` | Visual Docker dashboard (3D graph, metrics, logs, terminal) |
+| `mobsf/` | MobSF mobile app security scanner (web UI + REST API, see `mobsf/README.md`) |
 | `pdf-editor/` | PDF tooling stack |
 | `authorizer/` | Auth-related service |
 | `kali/`, `kali-rdp/`, `ubuntu-rdp/` | Desktop / security lab containers (RDP) |

@@ -1,0 +1,22 @@
+{
+	email {$ACME_EMAIL}
+	auto_https disable_redirects
+}
+
+{$DOMAIN} {
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+
+	@doh path /dns-query/{$DOH_SECRET}
+	handle @doh {
+		reverse_proxy adguardhome:3000
+	}
+
+	# Everything else: drop the connection, reveal nothing.
+	handle {
+		abort
+	}
+}

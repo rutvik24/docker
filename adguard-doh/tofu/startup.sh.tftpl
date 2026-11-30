@@ -1,0 +1,71 @@
+#!/bin/bash
+# Runs on every boot. Idempotent.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+APP=/opt/adguard-doh
+mkdir -p "$APP"
+
+# --- Base packages + automatic security updates ---------------------------
+apt-get update
+apt-get install -y ca-certificates curl jq unattended-upgrades
+
+cat > /etc/apt/apt.conf.d/52unattended-upgrades-local <<'EOF'
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+EOF
+
+# --- 1 GB swap (e2-micro has 1 GB RAM) ------------------------------------
+if [ ! -f /swapfile ]; then
+  fallocate -l 1G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+swapon -a
+
+# --- Docker from the official apt repo ------------------------------------
+if ! command -v docker >/dev/null; then
+  install -m 0755 -d /etc/apt/keyrings
+  curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+  apt-get update
+  apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+fi
+
+cat > /etc/docker/daemon.json <<'EOF'
+{
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "10m", "max-file": "3" },
+  "no-new-privileges": true
+}
+EOF
+systemctl restart docker
+
+# --- Fetch the DoH secret from Secret Manager -----------------------------
+TOKEN=$(curl -sf -H 'Metadata-Flavor: Google' \
+  'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token' | jq -r .access_token)
+DOH_SECRET=$(curl -sf -H "Authorization: Bearer $TOKEN" \
+  'https://secretmanager.googleapis.com/v1/projects/${project_id}/secrets/${secret_id}/versions/latest:access' \
+  | jq -r .payload.data | base64 -d)
+
+umask 077
+cat > "$APP/.env" <<EOF
+DOMAIN=${domain}
+ACME_EMAIL=${acme_email}
+DOH_SECRET=$DOH_SECRET
+EOF
+umask 022
+
+# --- Config files (from adguard-doh/Caddyfile and compose.yaml) -----------
+cat > "$APP/Caddyfile" <<'EOF'
+${caddyfile}
+EOF
+
+cat > "$APP/compose.yaml" <<'EOF'
+${compose_yaml}
+EOF
+
+cd "$APP"
+docker compose pull
+docker compose up -d

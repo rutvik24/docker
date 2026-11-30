@@ -5,9 +5,6 @@ services:
     image: shlinkio/shlink:stable
     restart: always
     container_name: shlink-backend
-    networks:
-      - proxy
-      - internal
     environment:
       - TZ="America/Denver"
       # - DEFAULT_DOMAIN=shlink-db.dummy.domain #no http/https. no trailing slash
@@ -29,8 +26,6 @@ services:
     image: mariadb:10.8
     restart: always
     container_name: shlink-database
-    networks:
-      - internal
     environment:
       - MARIADB_ROOT_PASSWORD=password #change this
       - MARIADB_DATABASE=shlink
@@ -49,14 +44,3 @@ services:
       - shlink
     ports:
       - 8080:80
-    environment:
-      VIRTUAL_HOST: shlink.dummy.domain
-      LETSENCRYPT_HOST: shlink.dummy.domain
-    networks:
-      - internal
-      - proxy
-
-networks:
-  proxy:
-    external: true
-  internal: {}
