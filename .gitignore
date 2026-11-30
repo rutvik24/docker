@@ -18,5 +18,6 @@ trainingData
 customFiles
 caddy_*
 !traefik/data
-node_modules.idea
+node_modules
+.idea
 mobsf/report.pdf
